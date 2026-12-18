@@ -1,0 +1,10 @@
+PRAGMA foreign_keys=ON;
+BEGIN;
+CREATE TABLE IF NOT EXISTS Roles(id INTEGER PRIMARY KEY,name TEXT NOT NULL UNIQUE);
+CREATE TABLE IF NOT EXISTS Users(id INTEGER PRIMARY KEY,username TEXT NOT NULL UNIQUE,password_hash TEXT NOT NULL,role_id INTEGER NOT NULL REFERENCES Roles(id),employee_id INTEGER UNIQUE REFERENCES Employees(id),client_id INTEGER UNIQUE REFERENCES Clients(id),CHECK ((employee_id IS NULL) <> (client_id IS NULL)));
+INSERT OR IGNORE INTO Roles VALUES(1,'ADMIN'),(2,'MANAGER'),(3,'CLIENT');
+CREATE TRIGGER IF NOT EXISTS order_owner_insert BEFORE INSERT ON Orders WHEN NOT EXISTS(SELECT 1 FROM Cars WHERE id=NEW.car_id AND client_id=NEW.client_id) BEGIN SELECT RAISE(ABORT,'Car owner mismatch'); END;
+CREATE TRIGGER IF NOT EXISTS order_owner_update BEFORE UPDATE OF car_id,client_id ON Orders WHEN NOT EXISTS(SELECT 1 FROM Cars WHERE id=NEW.car_id AND client_id=NEW.client_id) BEGIN SELECT RAISE(ABORT,'Car owner mismatch'); END;
+CREATE TRIGGER IF NOT EXISTS car_owner_update BEFORE UPDATE OF client_id ON Cars WHEN EXISTS(SELECT 1 FROM Orders WHERE car_id=OLD.id AND client_id<>NEW.client_id) BEGIN SELECT RAISE(ABORT,'Car has orders'); END;
+INSERT OR IGNORE INTO schema_migrations(version,description) VALUES('V2','Роли, пользователи и проверка владельца');
+COMMIT;
