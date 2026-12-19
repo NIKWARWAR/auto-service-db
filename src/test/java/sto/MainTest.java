@@ -1,0 +1,3 @@
+package sto;
+import org.junit.jupiter.api.Test;import static org.junit.jupiter.api.Assertions.*;
+class MainTest { @Test void quantity(){assertEquals(2,sto.service.CartService.quantity("2"));assertThrows(IllegalArgumentException.class,()->sto.service.CartService.quantity("0"));} @Test void password()throws Exception{byte[] salt=new byte[16];String stored=java.util.HexFormat.of().formatHex(salt)+":"+sto.security.PasswordService.hash("Demo123!".toCharArray(),salt);assertTrue(sto.security.PasswordService.verify("Demo123!".toCharArray(),stored));assertFalse(sto.security.PasswordService.verify("wrong".toCharArray(),stored));}}
