@@ -1,0 +1,1 @@
+digraph G { graph [rankdir=TB]; node [fontname="DejaVu Sans"]; edge [fontname="DejaVu Sans"];node [shape=box]; a[label="Администратор выбирает услугу"];b[label="Ввод новых данных"];c[label="Данные корректны?",shape=diamond];d[label="Сообщение об ошибке"];e[label="UPDATE Services"];a->b->c;c->d[label="Нет"];d->b;c->e[label="Да"];}

@@ -1,0 +1,1 @@
+digraph G { graph [rankdir=TB]; node [fontname="DejaVu Sans"]; edge [fontname="DejaVu Sans"];node [shape=box]; a[label="Ввод логина и пароля"]; b[label="Поиск пользователя и проверка хеша",shape=diamond]; c[label="Ошибка"]; d[label="Открыть меню по роли"]; a->b;b->c[label="Нет"];c->a;b->d[label="Да"];}

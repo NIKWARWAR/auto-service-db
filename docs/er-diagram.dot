@@ -1,0 +1,24 @@
+digraph G {
+ graph [rankdir=TB, bgcolor="white", pad=0.2];
+ node [fontname="DejaVu Sans", shape=record]; edge [fontname="DejaVu Sans", fontsize=10];
+ schema_migrations [label="schema_migrations|version (PK)\ldescription\lapplied_at\l"];
+ Clients [label="Clients|id (PK)\lfull_name\lphone (UQ)\lemail\l"];
+ Cars [label="Cars|id (PK)\lclient_id (FK)\lbrand\lmodel\lyear\lvin (UQ)\llicense_plate (UQ)\l"];
+ Positions [label="Positions|id (PK)\ltitle (UQ)\lbase_salary\l"];
+ Employees [label="Employees|id (PK)\lposition_id (FK)\lfull_name\lphone\lhire_date\l"];
+ Services [label="Services|id (PK)\lname\ldescription\lprice\l"];
+ Orders [label="Orders|id (PK)\lclient_id (FK)\lcar_id (FK)\lemployee_id (FK)\lcreated_at\lstatus\ltotal_cost\l"];
+ Order_Services [label="Order_Services|id (PK)\lorder_id (FK)\lservice_id (FK)\lquantity\lfixed_price\l"];
+ Roles [label="Roles|id (PK)\lname (UQ)\l"];
+ Users [label="Users|id (PK)\lusername (UQ)\lpassword_hash\lrole_id (FK)\lemployee_id (FK, UQ)\lclient_id (FK, UQ)\l"];
+ Clients -> Cars [label="1 : 0..N"];
+ Positions -> Employees [label="1 : 0..N"];
+ Employees -> Orders [label="1 : 0..N"];
+ Cars -> Orders [label="1 : 0..N"];
+ Clients -> Orders [label="1 : 0..N"];
+ Services -> Order_Services [label="1 : 0..N"];
+ Orders -> Order_Services [label="1 : 0..N"];
+ Clients -> Users [label="0..1 : 0..1"];
+ Employees -> Users [label="0..1 : 0..1"];
+ Roles -> Users [label="1 : 0..N"];
+}
