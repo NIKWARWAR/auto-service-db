@@ -15,8 +15,15 @@ public class TableView {
         this.frame=frame;
     }
     public JPanel table(String name,String[] cols,boolean edit,String where,boolean services)throws Exception{
-        String sql="SELECT id,"+String.join(",",cols)+" FROM "+name+where;
+        boolean cars = name.equals("Cars");
+        String sql = cars
+                ? "SELECT Cars.*, (SELECT Clients.full_name FROM Clients "
+                  + "WHERE Clients.id = Cars.client_id) AS \"ФИО владельца\" FROM Cars" + where
+                : "SELECT id," + String.join(",", cols) + " FROM " + name + where;
         JTable t=new JTable(frame.repo.model(sql));
+        if (cars) {
+            t.moveColumn(t.getColumnCount() - 1, 2);
+        }
         TableRowSorter<TableModel> sorter=new TableRowSorter<>(t.getModel());
         t.setRowSorter(sorter);
         JPanel p=new JPanel(new BorderLayout());
@@ -42,6 +49,9 @@ public class TableView {
         UiSupport.Task refresh=()->{
             t.setModel(frame.repo.model(sql));
             sorter.setModel(t.getModel());
+            if (cars) {
+                t.moveColumn(t.getColumnCount() - 1, 2);
+            }
         }
         ;
         if (edit) {
@@ -87,17 +97,63 @@ public class TableView {
     }
     void edit(String name,String[] cols,Integer id,JTable t)throws Exception{
         JPanel f=new JPanel(new GridLayout(0,2,6,6));
-        JTextField[] fields=new JTextField[cols.length];
+        JComponent[] fields = new JComponent[cols.length];
+
+        Map<String, String[]> carModels = new LinkedHashMap<>();
+        carModels.put("Toyota", new String[]{"Camry", "Corolla", "RAV4"});
+        carModels.put("Kia", new String[]{"Rio", "Ceed", "Sportage"});
+        carModels.put("BMW", new String[]{"X3", "X5", "X6"});
+        carModels.put("Hyundai", new String[]{"Solaris", "Creta", "Tucson"});
+        carModels.put("Lada", new String[]{"Granta", "Vesta", "Niva"});
+        carModels.put("Volkswagen", new String[]{"Polo", "Golf", "Tiguan"});
+        carModels.put("Mercedes-Benz", new String[]{"C-Class", "E-Class", "S-Class"});
+        carModels.put("Audi", new String[]{"A4", "A6", "Q5"});
+
+        JComboBox<String> brandBox =
+                new JComboBox<>(carModels.keySet().toArray(new String[0]));
+        JComboBox<String> modelBox = new JComboBox<>();
+
+        brandBox.setEditable(true);
+        modelBox.setEditable(true);
+
+        Runnable updateModels = () -> {
+            String brand = String.valueOf(brandBox.getSelectedItem());
+            String[] models = carModels.getOrDefault(brand, new String[0]);
+            modelBox.setModel(new DefaultComboBoxModel<>(models));
+        };
+
+        brandBox.addActionListener(e -> updateModels.run());
+        updateModels.run();
         for(int i=0;i<cols.length;i++){
             f.add(new JLabel(cols[i]));
-            Object v=id==null?null:t.getValueAt(t.getSelectedRow(),i+1);
-            fields[i]=new JTextField(v==null?"":v.toString(),22);
+            Object v = id == null ? null : t.getModel().getValueAt(
+                    t.convertRowIndexToModel(t.getSelectedRow()), i + 1);
+            if (name.equals("Cars") && cols[i].equals("brand")) {
+                if (v != null) {
+                    brandBox.setSelectedItem(v.toString());
+                }
+                updateModels.run();
+                fields[i] = brandBox;
+            } else if (name.equals("Cars") && cols[i].equals("model")) {
+                if (v != null) {
+                    modelBox.setSelectedItem(v.toString());
+                }
+                fields[i] = modelBox;
+            } else {
+                fields[i] = new JTextField(v == null ? "" : v.toString(), 22);
+            }
             f.add(fields[i]);
         }
         if(JOptionPane.showConfirmDialog(frame,f,"Запись: "+name,JOptionPane.OK_CANCEL_OPTION)!=JOptionPane.OK_OPTION)return;
         Object[] a=new Object[cols.length+(id==null?0:1)];
         for(int i=0;i<cols.length;i++){
-            String v=fields[i].getText().trim();
+            String v;
+            if (fields[i] instanceof JComboBox<?> combo) {
+                Object value = combo.getEditor().getItem();
+                v = value == null ? "" : value.toString().trim();
+            } else {
+                v = ((JTextField) fields[i]).getText().trim();
+            }
             if(v.isEmpty()&&!Set.of("email","description").contains(cols[i]))throw new IllegalArgumentException("Заполните "+cols[i]);
             if(Set.of("price","base_salary").contains(cols[i])){
                 double d=Double.parseDouble(v);
